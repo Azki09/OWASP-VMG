@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>OWASP VMG — Vulnerability Management Guide</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #111118;
+      --border: #1e1e2e;
+      --accent: #00e5ff;
+      --accent2: #ff4d6d;
+      --accent3: #a3ff72;
+      --text: #e8e8f0;
+      --muted: #7070a0;
+      --card: #13131d;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* ── NOISE OVERLAY ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 999;
+      opacity: 0.6;
+    }
+
+    /* ── GRID BACKGROUND ── */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 3rem;
+      background: rgba(10,10,15,0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-logo {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.85rem;
+      color: var(--accent);
+      letter-spacing: 0.1em;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 2rem;
+      list-style: none;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.8rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover { color: var(--accent); }
+
+    /* ── HERO ── */
+    header {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 6rem 2rem 4rem;
+      overflow: hidden;
+    }
+
+    .hero-glow {
+      position: absolute;
+      width: 700px;
+      height: 700px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0,229,255,0.07) 0%, transparent 70%);
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .hero-tag {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--accent);
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      border: 1px solid rgba(0,229,255,0.3);
+      padding: 0.4rem 1.2rem;
+      border-radius: 100px;
+      margin-bottom: 2rem;
+      animation: fadeUp 0.8s ease both;
+    }
+
+    h1 {
+      font-size: clamp(3rem, 8vw, 7rem);
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      animation: fadeUp 0.9s 0.1s ease both;
+    }
+
+    h1 .highlight {
+      color: var(--accent);
+      position: relative;
+    }
+
+    h1 .highlight2 { color: var(--accent2); }
+
+    .hero-sub {
+      margin-top: 1.5rem;
+      font-size: 1.1rem;
+      color: var(--muted);
+      max-width: 560px;
+      line-height: 1.7;
+      animation: fadeUp 1s 0.2s ease both;
+    }
+
+    .hero-badge {
+      margin-top: 3rem;
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      justify-content: center;
+      animation: fadeUp 1s 0.35s ease both;
+    }
+
+    .badge {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.7rem;
+      padding: 0.35rem 0.9rem;
+      border-radius: 4px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .badge-cyan  { background: rgba(0,229,255,0.1);  color: var(--accent);  border: 1px solid rgba(0,229,255,0.25); }
+    .badge-red   { background: rgba(255,77,109,0.1); color: var(--accent2); border: 1px solid rgba(255,77,109,0.25); }
+    .badge-green { background: rgba(163,255,114,0.1);color: var(--accent3); border: 1px solid rgba(163,255,114,0.25); }
+
+    /* ── SECTIONS ── */
+    main {
+      position: relative;
+      z-index: 1;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 2rem 8rem;
+    }
+
+    .section {
+      margin-bottom: 6rem;
+      animation: fadeUp 0.7s ease both;
+    }
+
+    .section-label {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--accent);
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, var(--border), transparent);
+    }
+
+    .section h2 {
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      font-weight: 800;
+      line-height: 1.1;
+      margin-bottom: 1.5rem;
+    }
+
+    .section p {
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.85;
+      max-width: 720px;
+    }
+
+    /* ── DEFINITION CARD ── */
+    .def-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      padding: 2rem 2.5rem;
+      margin-top: 1.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .def-card::before {
+      content: '"';
+      position: absolute;
+      top: -1rem;
+      right: 1.5rem;
+      font-size: 8rem;
+      color: rgba(0,229,255,0.05);
+      font-family: Georgia, serif;
+      line-height: 1;
+    }
+
+    .def-card p {
+      font-size: 1.05rem;
+      color: var(--text);
+      line-height: 1.9;
+    }
+
+    /* ── OBJECTIVE PILLARS ── */
+    .pillars {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 1.25rem;
+      margin-top: 1.5rem;
+    }
+
+    .pillar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.75rem;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+
+    .pillar:hover {
+      border-color: var(--accent);
+      transform: translateY(-3px);
+    }
+
+    .pillar-icon {
+      font-size: 1.6rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .pillar h3 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      color: var(--text);
+    }
+
+    .pillar p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    /* ── AREAS ── */
+    .areas-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-top: 1.5rem;
+    }
+
+    .area-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.88rem;
+      color: var(--text);
+      transition: border-color 0.2s;
+    }
+
+    .area-item:hover { border-color: var(--accent2); }
+
+    .area-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent2);
+      flex-shrink: 0;
+    }
+
+    /* ── ADVANTAGES ── */
+    .adv-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-top: 1.5rem;
+    }
+
+    @media (max-width: 640px) { .adv-list { grid-template-columns: 1fr; } }
+
+    .adv-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      gap: 1rem;
+      align-items: flex-start;
+      transition: border-color 0.2s;
+    }
+
+    .adv-item:hover { border-color: var(--accent3); }
+
+    .adv-num {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--accent3);
+      background: rgba(163,255,114,0.08);
+      border: 1px solid rgba(163,255,114,0.2);
+      border-radius: 4px;
+      padding: 0.2rem 0.5rem;
+      flex-shrink: 0;
+      margin-top: 0.1rem;
+    }
+
+    .adv-item-text h4 {
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 0.3rem;
+    }
+
+    .adv-item-text p {
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* ── REAL EXAMPLES ── */
+    .examples-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.25rem;
+      margin-top: 1.5rem;
+    }
+
+    .example-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.75rem;
+      transition: border-color 0.2s;
+    }
+
+    .example-card:hover { border-color: var(--accent2); }
+
+    .example-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .example-severity {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.6rem;
+      letter-spacing: 0.1em;
+      padding: 0.2rem 0.6rem;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+
+    .sev-critical { background: rgba(255,77,109,0.15); color: var(--accent2); border: 1px solid rgba(255,77,109,0.3); }
+    .sev-high     { background: rgba(255,160,50,0.12);  color: #ffa032;       border: 1px solid rgba(255,160,50,0.3); }
+    .sev-medium   { background: rgba(163,255,114,0.1);  color: var(--accent3); border: 1px solid rgba(163,255,114,0.25); }
+
+    .example-card h3 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      flex: 1;
+    }
+
+    .example-card p {
+      font-size: 0.83rem;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    .example-year {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--muted);
+      margin-top: 0.75rem;
+      display: block;
+    }
+
+    /* ── TOOLS ── */
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.25rem;
+      margin-top: 1.5rem;
+    }
+
+    .tool-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.75rem;
+      transition: border-color 0.2s, transform 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .tool-card::after {
+      content: '';
+      position: absolute;
+      top: 0; right: 0;
+      width: 60px; height: 60px;
+      background: radial-gradient(circle at top right, rgba(0,229,255,0.06), transparent 70%);
+    }
+
+    .tool-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-3px);
+    }
+
+    .tool-name {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.8rem;
+      color: var(--accent);
+      margin-bottom: 0.5rem;
+      letter-spacing: 0.05em;
+    }
+
+    .tool-card h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+
+    .tool-card p {
+      font-size: 0.83rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .tool-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.9rem;
+    }
+
+    .tool-tag {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.6rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 3px;
+      background: rgba(0,229,255,0.07);
+      color: var(--accent);
+      border: 1px solid rgba(0,229,255,0.15);
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      border-top: 1px solid var(--border);
+      padding: 2.5rem;
+      color: var(--muted);
+      font-family: 'Space Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+    }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── SCROLL REVEAL ── */
+    .reveal { opacity: 0; transform: translateY(30px); transition: opacity 0.6s ease, transform 0.6s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* ── RESPONSIVE NAV ── */
+    @media (max-width: 640px) {
+      nav { padding: 1rem 1.5rem; }
+      .nav-links { display: none; }
+      .adv-list { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <span class="nav-logo">// OWASP VMG</span>
+    <ul class="nav-links">
+      <li><a href="#definition">Definition</a></li>
+      <li><a href="#objective">Objective</a></li>
+      <li><a href="#areas">Areas</a></li>
+      <li><a href="#advantages">Advantages</a></li>
+      <li><a href="#examples">Examples</a></li>
+      <li><a href="#tools">Tools</a></li>
+    </ul>
+  </nav>
+
+  <!-- HERO -->
+  <header>
+    <div class="hero-glow"></div>
+    <div class="hero-tag">OWASP Project</div>
+    <h1>
+      <span class="highlight">VMG</span><br/>
+      <span class="highlight2">Vulnerability</span><br/>
+      Management Guide
+    </h1>
+    <p class="hero-sub">
+      A comprehensive framework for identifying, classifying, prioritizing, and remediating security vulnerabilities across systems and software.
+    </p>
+    <div class="hero-badge">
+      <span class="badge badge-cyan">Open Source</span>
+      <span class="badge badge-red">Security</span>
+      <span class="badge badge-green">Risk Management</span>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main>
+
+    <!-- DEFINITION -->
+    <section class="section reveal" id="definition">
+      <div class="section-label">01 — Definition</div>
+      <h2>What is OWASP VMG?</h2>
+      <p>The OWASP Vulnerability Management Guide (VMG) is an open-source framework developed by the Open Web Application Security Project that provides organizations with structured, actionable guidance for managing security vulnerabilities throughout their lifecycle.</p>
+      <div class="def-card">
+        <p>
+          OWASP VMG defines vulnerability management as the <strong>continuous, proactive process</strong> of identifying, evaluating, treating, and reporting on security vulnerabilities across systems, networks, and applications — enabling organizations to reduce their attack surface and respond to threats with confidence and consistency.
+        </p>
+      </div>
+    </section>
+
+    <!-- OBJECTIVE -->
+    <section class="section reveal" id="objective">
+      <div class="section-label">02 — Objective</div>
+      <h2>Primary Objectives</h2>
+      <p>OWASP VMG aims to standardize how organizations approach vulnerability management by providing practical, vendor-neutral guidance applicable across diverse environments.</p>
+      <div class="pillars">
+        <div class="pillar">
+          <div class="pillar-icon">🎯</div>
+          <h3>Standardize Processes</h3>
+          <p>Establish a repeatable, consistent methodology for vulnerability discovery and remediation.</p>
+        </div>
+        <div class="pillar">
+          <div class="pillar-icon">⚡</div>
+          <h3>Accelerate Response</h3>
+          <p>Reduce the window of exposure between vulnerability discovery and successful remediation.</p>
+        </div>
+        <div class="pillar">
+          <div class="pillar-icon">📊</div>
+          <h3>Enable Prioritization</h3>
+          <p>Help teams focus limited resources on the vulnerabilities that pose the greatest actual risk.</p>
+        </div>
+        <div class="pillar">
+          <div class="pillar-icon">🔗</div>
+          <h3>Align Stakeholders</h3>
+          <p>Bridge communication between security teams, developers, and executive leadership.</p>
+        </div>
+        <div class="pillar">
+          <div class="pillar-icon">📋</div>
+          <h3>Ensure Compliance</h3>
+          <p>Support regulatory and standards compliance (PCI-DSS, ISO 27001, NIST, etc.).</p>
+        </div>
+        <div class="pillar">
+          <div class="pillar-icon">📈</div>
+          <h3>Measure Maturity</h3>
+          <p>Provide metrics and KPIs to track the improvement of the security posture over time.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- AREAS OF APPLICATION -->
+    <section class="section reveal" id="areas">
+      <div class="section-label">03 — Areas of Application</div>
+      <h2>Where is VMG Applied?</h2>
+      <p>The guide is designed to be flexible and applicable across a wide range of organizational environments and technology stacks.</p>
+      <div class="areas-grid">
+        <div class="area-item"><span class="area-dot"></span>Web Applications</div>
+        <div class="area-item"><span class="area-dot"></span>Cloud Infrastructure</div>
+        <div class="area-item"><span class="area-dot"></span>Mobile Applications</div>
+        <div class="area-item"><span class="area-dot"></span>Enterprise Networks</div>
+        <div class="area-item"><span class="area-dot"></span>APIs & Microservices</div>
+        <div class="area-item"><span class="area-dot"></span>CI/CD Pipelines (DevSecOps)</div>
+        <div class="area-item"><span class="area-dot"></span>IoT & Embedded Systems</div>
+        <div class="area-item"><span class="area-dot"></span>Third-Party / Supply Chain</div>
+        <div class="area-item"><span class="area-dot"></span>On-Premises Servers</div>
+        <div class="area-item"><span class="area-dot"></span>Containers & Kubernetes</div>
+      </div>
+    </section>
+
+    <!-- ADVANTAGES -->
+    <section class="section reveal" id="advantages">
+      <div class="section-label">04 — Advantages</div>
+      <h2>Key Advantages</h2>
+      <p>Implementing OWASP VMG brings measurable, tangible benefits to organizations of any size.</p>
+      <div class="adv-list">
+        <div class="adv-item">
+          <span class="adv-num">01</span>
+          <div class="adv-item-text">
+            <h4>Risk Reduction</h4>
+            <p>Systematic identification and remediation of vulnerabilities significantly lowers the probability of successful attacks.</p>
+          </div>
+        </div>
+        <div class="adv-item">
+          <span class="adv-num">02</span>
+          <div class="adv-item-text">
+            <h4>Cost Efficiency</h4>
+            <p>Early detection during development is up to 100x cheaper than post-breach remediation costs.</p>
+          </div>
+        </div>
+        <div class="adv-item">
+          <span class="adv-num">03</span>
+          <div class="adv-item-text">
+            <h4>Regulatory Alignment</h4>
+            <p>Directly supports compliance with PCI-DSS, GDPR, HIPAA, ISO 27001, and NIST frameworks.</p>
+          </div>
+        </div>
+        <div class="adv-item">
+          <span class="adv-num">04</span>
+          <div class="adv-item-text">
+            <h4>Improved Visibility</h4>
+            <p>Provides full, continuous visibility into the attack surface and asset exposure across the organization.</p>
+          </div>
+        </div>
+        <div class="adv-item">
+          <span class="adv-num">05</span>
+          <div class="adv-item-text">
+            <h4>Faster MTTR</h4>
+            <p>Structured workflows reduce Mean Time To Remediate, minimizing windows of exploitation.</p>
+          </div>
+        </div>
+        <div class="adv-item">
+          <span class="adv-num">06</span>
+          <div class="adv-item-text">
+            <h4>Vendor Neutral</h4>
+            <p>Being open-source and vendor-agnostic allows integration with any toolset or existing security stack.</p>
+          </div>
+        </div>
+        <div class="adv-item">
+          <span class="adv-num">07</span>
+          <div class="adv-item-text">
+            <h4>Team Alignment</h4>
+            <p>Creates a shared language between security, development, and operations teams, reducing friction.</p>
+          </div>
+        </div>
+        <div class="adv-item">
+          <span class="adv-num">08</span>
+          <div class="adv-item-text">
+            <h4>Continuous Improvement</h4>
+            <p>Built-in feedback loops and metrics enable organizations to mature their security posture over time.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- REAL EXAMPLES -->
+    <section class="section reveal" id="examples">
+      <div class="section-label">05 — Real Examples</div>
+      <h2>Real-World Cases</h2>
+      <p>These incidents illustrate why a structured vulnerability management process like OWASP VMG is essential.</p>
+      <div class="examples-grid">
+        <div class="example-card">
+          <div class="example-header">
+            <span class="example-severity sev-critical">Critical</span>
+            <h3>Equifax Data Breach</h3>
+          </div>
+          <p>A known Apache Struts vulnerability (CVE-2017-5638) was left unpatched for over two months. Attackers exploited it to steal data from 147 million people. A VMG-style patching and tracking process would have flagged and prioritized this critical CVE immediately.</p>
+          <span class="example-year">📅 2017</span>
+        </div>
+        <div class="example-card">
+          <div class="example-header">
+            <span class="example-severity sev-critical">Critical</span>
+            <h3>Log4Shell (Log4j)</h3>
+          </div>
+          <p>CVE-2021-44228 affected millions of Java-based systems worldwide. Organizations with mature VM programs were able to identify all affected assets within hours using SBOMs and asset inventory — a core VMG practice.</p>
+          <span class="example-year">📅 2021</span>
+        </div>
+        <div class="example-card">
+          <div class="example-header">
+            <span class="example-severity sev-high">High</span>
+            <h3>Microsoft Exchange (ProxyLogon)</h3>
+          </div>
+          <p>Four zero-day vulnerabilities allowed full server takeover. Organizations following VMG's continuous scanning and asset management guidance detected exploitation attempts far earlier than those without structured programs.</p>
+          <span class="example-year">📅 2021</span>
+        </div>
+        <div class="example-card">
+          <div class="example-header">
+            <span class="example-severity sev-critical">Critical</span>
+            <h3>SolarWinds Supply Chain</h3>
+          </div>
+          <p>Attackers inserted malicious code into SolarWinds Orion updates. VMG's third-party and supply chain risk guidance specifically addresses how to vet, monitor, and respond to vulnerabilities originating outside the organization.</p>
+          <span class="example-year">📅 2020</span>
+        </div>
+        <div class="example-card">
+          <div class="example-header">
+            <span class="example-severity sev-high">High</span>
+            <h3>Uber GitHub Credentials Leak</h3>
+          </div>
+          <p>An engineer accidentally exposed AWS credentials in a public GitHub repository. VMG's asset and secret management practices — including secrets scanning in CI/CD — are designed to detect and remediate this class of vulnerability automatically.</p>
+          <span class="example-year">📅 2022</span>
+        </div>
+        <div class="example-card">
+          <div class="example-header">
+            <span class="example-severity sev-medium">Medium</span>
+            <h3>MOVEit Transfer Exploitation</h3>
+          </div>
+          <p>A SQL injection vulnerability in MOVEit Transfer was exploited at scale against hundreds of organizations. Those with vulnerability prioritization frameworks aligned to VMG principles applied the vendor patch within the critical 48-hour window.</p>
+          <span class="example-year">📅 2023</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TOOLS -->
+    <section class="section reveal" id="tools">
+      <div class="section-label">06 — Related Tools</div>
+      <h2>Tools & Ecosystem</h2>
+      <p>OWASP VMG is supported by a broad ecosystem of open-source and commercial tools that cover each phase of the vulnerability management lifecycle.</p>
+      <div class="tools-grid">
+        <div class="tool-card">
+          <div class="tool-name">// SCANNING</div>
+          <h3>Nessus / OpenVAS</h3>
+          <p>Industry-standard vulnerability scanners that automate the discovery of known CVEs across network hosts and web applications.</p>
+          <div class="tool-tags"><span class="tool-tag">Discovery</span><span class="tool-tag">Network</span><span class="tool-tag">CVE Matching</span></div>
+        </div>
+        <div class="tool-card">
+          <div class="tool-name">// SAST</div>
+          <h3>SonarQube</h3>
+          <p>Static Application Security Testing platform that analyzes source code for security vulnerabilities before deployment in the CI/CD pipeline.</p>
+          <div class="tool-tags"><span class="tool-tag">Static Analysis</span><span class="tool-tag">CI/CD</span><span class="tool-tag">Code Quality</span></div>
+        </div>
+        <div class="tool-card">
+          <div class="tool-name">// DAST</div>
+          <h3>OWASP ZAP</h3>
+          <p>Free, open-source Dynamic Application Security Testing tool maintained by OWASP itself for finding vulnerabilities in running web applications.</p>
+          <div class="tool-tags"><span class="tool-tag">Dynamic</span><span class="tool-tag">Web Apps</span><span class="tool-tag">Open Source</span></div>
+        </div>
+        <div class="tool-card">
+          <div class="tool-name">// SCA</div>
+          <h3>Dependabot / Snyk</h3>
+          <p>Software Composition Analysis tools that continuously monitor open-source dependencies for known vulnerabilities and automatically suggest fixes.</p>
+          <div class="tool-tags"><span class="tool-tag">Dependencies</span><span class="tool-tag">SCA</span><span class="tool-tag">Automation</span></div>
+        </div>
+        <div class="tool-card">
+          <div class="tool-name">// PRIORITIZATION</div>
+          <h3>CVSS / EPSS</h3>
+          <p>Common Vulnerability Scoring System and Exploit Prediction Scoring System — used together to rank vulnerabilities by severity and actual exploitation likelihood.</p>
+          <div class="tool-tags"><span class="tool-tag">Scoring</span><span class="tool-tag">Risk</span><span class="tool-tag">Prioritization</span></div>
+        </div>
+        <div class="tool-card">
+          <div class="tool-name">// TRACKING</div>
+          <h3>DefectDojo</h3>
+          <p>Open-source vulnerability management platform that aggregates findings from multiple scanners into a single dashboard for tracking and remediation workflows.</p>
+          <div class="tool-tags"><span class="tool-tag">Aggregation</span><span class="tool-tag">Tracking</span><span class="tool-tag">Open Source</span></div>
+        </div>
+        <div class="tool-card">
+          <div class="tool-name">// INTEL</div>
+          <h3>NVD / CVE Database</h3>
+          <p>The National Vulnerability Database and MITRE CVE list are the authoritative sources for vulnerability intelligence, maintained by NIST and MITRE respectively.</p>
+          <div class="tool-tags"><span class="tool-tag">Intel</span><span class="tool-tag">CVE</span><span class="tool-tag">Research</span></div>
+        </div>
+        <div class="tool-card">
+          <div class="tool-name">// CONTAINER</div>
+          <h3>Trivy / Grype</h3>
+          <p>Container and filesystem vulnerability scanners that integrate directly into Kubernetes and Docker workflows to identify vulnerable packages in images.</p>
+          <div class="tool-tags"><span class="tool-tag">Containers</span><span class="tool-tag">Kubernetes</span><span class="tool-tag">Images</span></div>
+        </div>
+        <div class="tool-card">
+          <div class="tool-name">// CLOUD</div>
+          <h3>Wiz / Orca Security</h3>
+          <p>Agentless cloud security platforms that provide full-stack visibility into cloud vulnerabilities, misconfigurations, and risk across AWS, Azure, and GCP.</p>
+          <div class="tool-tags"><span class="tool-tag">Cloud</span><span class="tool-tag">Agentless</span><span class="tool-tag">Misconfiguration</span></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer>
+    <p>// OWASP Vulnerability Management Guide &nbsp;|&nbsp; Open Web Application Security Project &nbsp;|&nbsp; owasp.org</p>
+  </footer>
+
+  <!-- SCROLL REVEAL SCRIPT -->
+  <script>
+    const reveals = document.querySelectorAll('.reveal');
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); } });
+    }, { threshold: 0.1 });
+    reveals.forEach(el => observer.observe(el));
+  </script>
+
+</body>
+</html>
